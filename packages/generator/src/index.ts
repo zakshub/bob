@@ -1,5 +1,12 @@
 import { categoryPresets, defaultPalette, motionPresets, scenePresets } from "@bob/presets";
-import { experienceInputSchema, experiencePlanSchema, type ExperienceInput, type ExperiencePlan } from "@bob/shared";
+import {
+  experienceInputSchema,
+  experiencePlanSchema,
+  projectManifestSchema,
+  type ExperienceInput,
+  type ExperiencePlan,
+  type ProjectManifest
+} from "@bob/shared";
 
 function getRecordValue<T extends Record<string, unknown>, K extends keyof T>(
   record: T,
@@ -98,3 +105,58 @@ export function buildExperiencePlan(rawInput: ExperienceInput): ExperiencePlan {
   return experiencePlanSchema.parse(plan);
 }
 
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 60) || "untitled-project";
+}
+
+function createId(prefix: string) {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function buildProjectManifest(rawInput: ExperienceInput, startedAt = Date.now()): ProjectManifest {
+  const input = experienceInputSchema.parse(rawInput);
+  const plan = buildExperiencePlan(input);
+  const now = new Date().toISOString();
+  const slug = slugify(input.brandName);
+
+  const manifest = {
+    schemaVersion: "1.0.0",
+    projectId: createId("project"),
+    projectName: input.brandName,
+    slug,
+    status: "ready",
+    environment: "staging",
+    createdAt: now,
+    updatedAt: now,
+    input,
+    plan,
+    generation: {
+      id: createId("generation"),
+      source: "preset",
+      model: "bob-preset-engine-v1",
+      durationMs: Math.max(0, Date.now() - startedAt),
+      warnings: [
+        "AI provider is not connected yet; this manifest is generated from Bob's controlled preset engine."
+      ]
+    },
+    deployment: {
+      stagingUrl: "https://staging.bob.zuhaib.pro",
+      productionUrl: "https://bob.zuhaib.pro"
+    },
+    qa: {
+      status: "pending",
+      checks: [
+        { id: "schema", label: "Schema validated", status: "passed" },
+        { id: "preview", label: "Preview render", status: "pending" },
+        { id: "mobile", label: "Mobile fallback", status: "pending" },
+        { id: "export", label: "Code export", status: "pending" }
+      ]
+    }
+  };
+
+  return projectManifestSchema.parse(manifest);
+}

@@ -1,7 +1,7 @@
 "use client";
 
-import { buildExperiencePlan } from "@bob/generator";
-import type { ExperienceInput, ExperiencePlan } from "@bob/shared";
+import { buildProjectManifest } from "@bob/generator";
+import type { ExperienceInput, GenerationResponse, ProjectManifest } from "@bob/shared";
 import {
   Boxes,
   Braces,
@@ -50,14 +50,15 @@ function updateInput<K extends keyof ExperienceInput>(
 }
 
 function InspectorPanel({
-  plan,
+  manifest,
   activeTab,
   setActiveTab
 }: {
-  plan: ExperiencePlan;
+  manifest: ProjectManifest;
   activeTab: TabId;
   setActiveTab: (tab: TabId) => void;
 }) {
+  const plan = manifest.plan;
   const activeSections = {
     brief: (
       <ul className="section-list">
@@ -104,7 +105,7 @@ function InspectorPanel({
         </div>
       </>
     ),
-    json: <pre className="json-block">{JSON.stringify(plan, null, 2)}</pre>
+    json: <pre className="json-block">{JSON.stringify(manifest, null, 2)}</pre>
   } satisfies Record<TabId, React.ReactNode>;
 
   return (
@@ -114,7 +115,7 @@ function InspectorPanel({
           <h2 className="inspector-title">Plan</h2>
           <span className="status-pill">
             <span className="status-dot" />
-            Ready
+            {manifest.status}
           </span>
         </div>
         <div className="metric-grid">
@@ -123,8 +124,8 @@ function InspectorPanel({
             <strong>{plan.blueprint.sections.length}</strong>
           </div>
           <div className="metric">
-            <span>Budget</span>
-            <strong>{plan.qa.performanceBudget}</strong>
+            <span>Generation</span>
+            <strong>{manifest.generation.source}</strong>
           </div>
         </div>
         <div className="tab-list" role="tablist" aria-label="Plan panels">
@@ -152,14 +153,36 @@ function InspectorPanel({
 
 export function StudioShell() {
   const [input, setInput] = useState<ExperienceInput>(initialInput);
-  const [plan, setPlan] = useState(() => buildExperiencePlan(initialInput));
+  const [manifest, setManifest] = useState(() => buildProjectManifest(initialInput));
   const [activeTab, setActiveTab] = useState<TabId>("brief");
+  const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const deferredPlan = useDeferredValue(plan);
+  const deferredManifest = useDeferredValue(manifest);
 
   function regeneratePlan() {
     startTransition(() => {
-      setPlan(buildExperiencePlan(input));
+      setError(null);
+      fetch("/api/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ input })
+      })
+        .then(async (response) => {
+          if (!response.ok) {
+            throw new Error(`Generation failed with status ${response.status}`);
+          }
+
+          return response.json() as Promise<GenerationResponse>;
+        })
+        .then((payload) => {
+          setManifest(payload.manifest);
+        })
+        .catch((caughtError: unknown) => {
+          const message = caughtError instanceof Error ? caughtError.message : "Generation failed";
+          setError(message);
+        });
     });
   }
 
@@ -187,6 +210,12 @@ export function StudioShell() {
 
           <section className="section-block">
             <h2 className="section-heading">Generate</h2>
+            <div className="status-row">
+              <span className="status-pill">
+                <span className="status-dot" />
+                {deferredManifest.projectId}
+              </span>
+            </div>
             <div className="field">
               <label htmlFor="brandName">Brand</label>
               <input
@@ -269,6 +298,7 @@ export function StudioShell() {
               {isPending ? <RefreshCcw size={18} /> : <WandSparkles size={18} />}
               Generate plan
             </button>
+            {error ? <p className="error-text">{error}</p> : null}
           </section>
 
           <section className="section-block">
@@ -295,9 +325,8 @@ export function StudioShell() {
         </div>
       </aside>
 
-      <ExperiencePreview plan={deferredPlan} />
-      <InspectorPanel plan={deferredPlan} activeTab={activeTab} setActiveTab={setActiveTab} />
+      <ExperiencePreview plan={deferredManifest.plan} />
+      <InspectorPanel manifest={deferredManifest} activeTab={activeTab} setActiveTab={setActiveTab} />
     </div>
   );
 }
-

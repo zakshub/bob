@@ -69,7 +69,49 @@ export const experiencePlanSchema = z.object({
   })
 });
 
+export const generationRequestSchema = z.object({
+  input: experienceInputSchema
+});
+
+export const projectManifestSchema = z.object({
+  schemaVersion: z.literal("1.0.0"),
+  projectId: z.string(),
+  projectName: z.string(),
+  slug: z.string(),
+  status: z.enum(["draft", "generating", "ready", "failed", "exported", "deployed_staging", "deployed_production"]),
+  environment: z.enum(["local", "staging", "production"]),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  input: experienceInputSchema,
+  plan: experiencePlanSchema,
+  generation: z.object({
+    id: z.string(),
+    source: z.enum(["preset", "ai"]),
+    model: z.string(),
+    durationMs: z.number(),
+    warnings: z.array(z.string())
+  }),
+  deployment: z.object({
+    stagingUrl: z.string(),
+    productionUrl: z.string()
+  }),
+  qa: z.object({
+    status: z.enum(["pending", "passed", "warning", "failed"]),
+    checks: z.array(z.object({
+      id: z.string(),
+      label: z.string(),
+      status: z.enum(["pending", "passed", "warning", "failed"])
+    }))
+  })
+});
+
+export const generationResponseSchema = z.object({
+  manifest: projectManifestSchema
+});
+
 export type ExperienceInput = z.infer<typeof experienceInputSchema>;
 export type BlueprintSection = z.infer<typeof blueprintSectionSchema>;
 export type ExperiencePlan = z.infer<typeof experiencePlanSchema>;
-
+export type GenerationRequest = z.infer<typeof generationRequestSchema>;
+export type ProjectManifest = z.infer<typeof projectManifestSchema>;
+export type GenerationResponse = z.infer<typeof generationResponseSchema>;
