@@ -1,0 +1,39 @@
+{
+  "name": "@bob/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --hostname 0.0.0.0 --port 3000",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bob/ai": "file:../../packages/ai",
+    "@bob/generator": "file:../../packages/generator",
+    "@bob/presets": "file:../../packages/presets",
+    "@bob/qa": "file:../../packages/qa",
+    "@bob/shared": "file:../../packages/shared",
+    "@react-three/drei": "latest",
+    "@react-three/fiber": "latest",
+    "gsap": "latest",
+    "lucide-react": "latest",
+    "motion": "latest",
+    "next": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "three": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@types/three": "latest",
+    "eslint": "9.39.4",
+    "eslint-config-next": "latest",
+    "typescript": "latest"
+  }
+}
